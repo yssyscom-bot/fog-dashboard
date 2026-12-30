@@ -353,6 +353,9 @@ function openEditor(resourceName, row = null) {
 function renderResourceTable() {
   const config = RESOURCE_CONFIG[state.resource];
   const rows = filteredRows();
+  byId('resource-count').textContent = state.rows.length
+    ? `מציג ${rows.length} מתוך ${state.rows.length} פריטים`
+    : 'אין פריטים להצגה';
   const head = byId('resource-table-head');
   const body = byId('resource-table-body');
   head.replaceChildren();
@@ -375,8 +378,13 @@ function renderResourceTable() {
     for (const column of config.columns) {
       const value = field(rowData, column.keys);
       const cell = makeElement('td');
-      const title = makeElement('span', 'cell-title', formatValue(value));
-      cell.append(title);
+      const isStatus = column.keys.some((key) => key === 'isActive' || key === 'active');
+      if (isStatus) {
+        const active = value === true || value === 1 || value === '1';
+        cell.append(makeElement('span', `status-badge${active ? ' success' : ''}`, formatValue(value)));
+      } else {
+        cell.append(makeElement('span', 'cell-title', formatValue(value)));
+      }
       row.append(cell);
     }
 
@@ -407,6 +415,7 @@ async function loadResource(name) {
   state.rows = [];
   setPage(config.title, config.subtitle);
   byId('resource-search').value = '';
+  byId('resource-count').textContent = 'טוען פריטים...';
   byId('add-resource-button').classList.toggle('hidden', !config.writable);
   byId('resource-table-head').replaceChildren();
   byId('resource-table-body').replaceChildren(emptyRow(1, 'טוען נתונים...'));
@@ -537,6 +546,27 @@ document.querySelectorAll('[data-open-view]').forEach((item) => {
 byId('refresh-button').addEventListener('click', reloadCurrentView);
 byId('add-resource-button').addEventListener('click', () => openEditor(state.resource));
 byId('resource-search').addEventListener('input', renderResourceTable);
+
+function initializeTheme() {
+  let theme = 'light';
+  try {
+    const saved = window.localStorage.getItem('fog-dashboard-theme');
+    const preferred = window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    theme = saved === 'dark' || saved === 'light' ? saved : preferred;
+  } catch {
+    theme = 'light';
+  }
+  document.documentElement.dataset.theme = theme;
+}
+
+initializeTheme();
+byId('theme-toggle').addEventListener('click', () => {
+  const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = theme;
+  try {
+    window.localStorage.setItem('fog-dashboard-theme', theme);
+  } catch {}
+});
 
 api('/api/config')
   .then((data) => {
