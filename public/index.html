@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FOG Dashboard</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark">F</div>
+          <div>
+            <strong>FOG Dashboard</strong>
+            <span>ניהול מרוכז ופשוט</span>
+          </div>
+        </div>
+        <nav class="nav" aria-label="ניווט ראשי">
+          <button class="nav-item active" data-view="overview" type="button">סקירה כללית</button>
+          <button class="nav-item" data-view="hosts" type="button">מארחים</button>
+          <button class="nav-item" data-view="images" type="button">תמונות</button>
+          <button class="nav-item" data-view="tasks" type="button">משימות פעילות</button>
+          <button class="nav-item" data-view="groups" type="button">קבוצות</button>
+          <button class="nav-item" data-view="storage-nodes" type="button">צמתי אחסון</button>
+          <button class="nav-item" data-view="storage-groups" type="button">קבוצות אחסון</button>
+          <button class="nav-item" data-view="snapins" type="button">Snapins</button>
+          <button class="nav-item" data-view="printers" type="button">מדפסות</button>
+          <button class="nav-item" data-view="multicast-sessions" type="button">Multicast</button>
+        </nav>
+        <div class="sidebar-footer">
+          <a id="fog-link" href="http://192.168.12.100/fog/" target="_blank" rel="noopener noreferrer">פתיחת ממשק FOG המקורי</a>
+          <span>חיבור דרך API מאובטח</span>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div>
+            <h1 id="page-title">סקירה כללית</h1>
+            <p id="page-subtitle">מצב השרת והפעילות הנוכחית</p>
+          </div>
+          <div class="topbar-actions">
+            <span id="connection-status" class="connection-status">מתחבר ל-FOG...</span>
+            <button id="refresh-button" class="button secondary" type="button">רענון</button>
+          </div>
+        </header>
+
+        <div id="toast" class="toast hidden" role="status"></div>
+
+        <section id="view-overview" class="view">
+          <div class="stats-grid">
+            <article class="stat-card">
+              <span class="stat-label">מארחים רשומים</span>
+              <strong id="stat-hosts">—</strong>
+              <span class="stat-hint">-hosts</span>
+            </article>
+            <article class="stat-card">
+              <span class="stat-label">תמונות זמינות</span>
+              <strong id="stat-images">—</strong>
+              <span class="stat-hint">images</span>
+            </article>
+            <article class="stat-card accent">
+              <span class="stat-label">משימות פעילות</span>
+              <strong id="stat-tasks">—</strong>
+              <span class="stat-hint">active tasks</span>
+            </article>
+            <article class="stat-card">
+              <span class="stat-label">Multicast פעיל</span>
+              <strong id="stat-multicast">—</strong>
+              <span class="stat-hint">sessions</span>
+            </article>
+          </div>
+
+          <div class="panel-grid">
+            <article class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2>מצב השרת</h2>
+                  <p>מידע שמתקבל ישירות מ-FOG</p>
+                </div>
+                <span id="server-version" class="badge">—</span>
+              </div>
+              <pre id="server-info" class="json-preview">טוען מידע...</pre>
+            </article>
+            <article class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2>משימות פעילות</h2>
+                  <p>משימות ממתינות או בתהליך</p>
+                </div>
+                <button class="button secondary small" data-open-view="tasks" type="button">לכל המשימות</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr><th>מזהה</th><th>מארח</th><th>סוג</th><th>מצב</th></tr>
+                  </thead>
+                  <tbody id="overview-tasks-body">
+                    <tr><td colspan="4" class="empty-cell">טוען...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section id="view-resource" class="view hidden">
+          <div class="panel">
+            <div class="resource-toolbar">
+              <div class="search-box">
+                <input id="resource-search" type="search" placeholder="חיפוש בטבלה..." aria-label="חיפוש בטבלה" />
+              </div>
+              <div class="toolbar-actions">
+                <button id="add-resource-button" class="button primary" type="button">הוספת פריט</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead id="resource-table-head"></thead>
+                <tbody id="resource-table-body"></tbody>
+              </table>
+            </div>
+            <div id="resource-empty" class="empty-state hidden">לא נמצאו פריטים.</div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="editor-dialog" class="dialog">
+      <form id="editor-form">
+        <div class="dialog-header">
+          <div>
+            <h2 id="editor-title">עריכת פריט</h2>
+            <p>הנתונים נשלחים ישירות ל-FOG API</p>
+          </div>
+          <button id="editor-close" class="icon-button" type="button" aria-label="סגירה">×</button>
+        </div>
+        <textarea id="editor-json" class="json-editor" spellcheck="false" dir="ltr"></textarea>
+        <p class="form-hint">ניתן לערוך את כל השדות שה-API של FOG מחזיר. שדות לא נתמכים יידחו על ידי השרת.</p>
+        <div class="dialog-actions">
+          <button id="editor-cancel" class="button secondary" type="button">ביטול</button>
+          <button class="button primary" type="submit">שמירה</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="task-dialog" class="dialog small-dialog">
+      <form id="task-form">
+        <div class="dialog-header">
+          <div>
+            <h2>הפעלת משימה</h2>
+            <p id="task-host-label">בחירת סוג משימה</p>
+          </div>
+          <button id="task-close" class="icon-button" type="button" aria-label="סגירה">×</button>
+        </div>
+        <label class="field-label" for="task-type">סוג המשימה</label>
+        <select id="task-type" required></select>
+        <p class="form-hint">לפני Deploy יש לוודא שהמארח מקושר לתמונה זמינה.</p>
+        <div class="dialog-actions">
+          <button id="task-cancel" class="button secondary" type="button">ביטול</button>
+          <button class="button primary" type="submit">הפעלה</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
