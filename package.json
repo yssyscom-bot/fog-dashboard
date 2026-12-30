@@ -1,0 +1,15 @@
+{
+  "name": "fog-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A self-hosted management dashboard for FOG Project",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "start:env": "node --env-file=.env server.js",
+    "test": "node --test"
+  }
+}
